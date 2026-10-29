@@ -3,18 +3,18 @@ Fedora Rawhide for WSL & VMware
 
 Ready-to-use Fedora Rawhide images for Windows Subsystem for Linux (WSL) 2 and VMware Workstation Pro. Install it, and you're running the latest Fedora.
 
-Fedora Rawhide is the rolling-development branch of Fedora. It always has the latest packages, but it moves fast. This project wraps it into `.wsl` and `.ova` archives that stay current with a new automated build every week.
+Fedora Rawhide is the rolling-development branch of Fedora. It always has the latest packages, but it moves fast. This project wraps it into `.wsl` and `.ova` archives that stay current with a new automated build every month.
 
 -------------------------------------------------------
 Features
 -------------------------------------------------------
 
-- **Always up to date** — a new rootfs is built every Monday from the latest Rawhide repository, so you're never more than a week behind.
+- **Always up to date** — a new rootfs is built on the 1st of every month from the latest Rawhide repository. Run `sudo dnf5 upgrade` after install to catch up.
 - **Systemd support** — works out of the box on WSL2.
 - **First-run user setup** — on first launch, you create your own user account with passwordless sudo. No pre-baked users, no default passwords.
 - **WSLg integration** — X11, Wayland, and PulseAudio are wired up automatically so Linux GUI apps just work.
 - **Minimal footprint** — only the essentials are included (`@core`, `dnf5`, `systemd`, `polkit`). You decide what else to install.
-- **Weekly automated builds** — GitHub Actions rebuilds the rootfs every Monday at 6:00 AM UTC and publishes it as a dated release. You can also trigger a build manually at any time.
+- **Monthly automated builds** — GitHub Actions rebuilds the rootfs on the 1st of every month (around 6:00 AM UTC) and publishes it as a dated release. You can also trigger a build manually at any time.
 - **Transparent build process** — the full build script is in this repository. You can inspect it, modify it, or run it yourself.
 
 -------------------------------------------------------
@@ -103,7 +103,7 @@ How to Use with VMware Workstation Pro
 Releases
 -------------------------------------------------------
 
-Releases are built automatically every week by GitHub Actions on Monday at 6:00 AM UTC and tagged with the build date:
+Releases are built automatically once a month by GitHub Actions (1st of the month, around 6:00 AM UTC) and tagged with the build date:
 
 ```
 rawhide-2026-07-15-0600
@@ -112,7 +112,7 @@ rawhide-2026-07-15-0600
 ```
 
 - **New tag on each release** — each build is a unique, immutable snapshot.
-- **Older releases are deleted automatically** — only the last month of builds is kept.
+- **Older releases are deleted automatically** — only the latest build is kept.
 - **Manual builds** — the maintainer can trigger a build at any time from the Actions tab. A same-day build gets a unique time-stamped tag (e.g. `rawhide-2026-07-15-1430`).
 
 If you downloaded an image a while ago, just run `sudo dnf5 upgrade` after first boot to get the latest packages.

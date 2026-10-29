@@ -1,8 +1,8 @@
-name: Weekly Release
+name: Monthly Release
 
 on:
   schedule:
-    - cron: '0 6 * * 1'  # Every Monday at 6am UTC
+    - cron: '0 6 1 * *'  # 1st of every month at 6am UTC
   workflow_dispatch:
 
 permissions:
@@ -81,7 +81,7 @@ jobs:
         id: prep
         run: |
           mkdir -p release-files
-          BODY="Weekly automated build of Fedora Rawhide for WSL and VMware Workstation Pro."
+          BODY="Monthly automated build of Fedora Rawhide for WSL and VMware Workstation Pro."
 
           if [ -f artifacts/fedora-rawhide-wsl/Fedora-Rawhide-WSL.wsl ]; then
             cp artifacts/fedora-rawhide-wsl/Fedora-Rawhide-WSL.wsl release-files/
@@ -111,40 +111,33 @@ jobs:
           draft: false
           prerelease: false
 
-      - name: Cleanup old releases
+      - name: Cleanup old releases (keep only the latest)
         uses: actions/github-script@v7
+        env:
+          CURRENT_TAG: rawhide-${{ needs.init.outputs.date }}-${{ needs.init.outputs.time }}
         with:
           script: |
-            const releases = await github.rest.repos.listReleases({
+            const releases = await github.paginate(github.rest.repos.listReleases, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               per_page: 100
             });
-            const rawhideReleases = releases.data
-              .filter(r => r.tag_name.startsWith('rawhide-'));
-            const cutoff = new Date();
-            cutoff.setMonth(cutoff.getMonth() - 1);
-            let deleted = 0;
-            for (const release of rawhideReleases) {
-              const match = release.tag_name.match(/^rawhide-(\d{4})-(\d{2})-(\d{2})/);
-              if (!match) continue;
-              const [, y, m, d] = match;
-              const releaseDate = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
-              if (releaseDate < cutoff) {
-                await github.rest.repos.deleteRelease({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  release_id: release.id
-                });
-                await github.rest.git.deleteRef({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  ref: `tags/${release.tag_name}`
-                });
-                deleted++;
-              }
+            const old = releases.filter(r =>
+              /^rawhide-\d{4}-\d{2}-\d{2}/.test(r.tag_name) &&
+              r.tag_name !== process.env.CURRENT_TAG);
+            for (const release of old) {
+              await github.rest.repos.deleteRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.id
+              });
+              await github.rest.git.deleteRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: `tags/${release.tag_name}`
+              });
             }
-            console.log(`Cleaned up ${deleted} releases older than 1 month`);
+            console.log(`Deleted ${old.length} old releases, kept ${process.env.CURRENT_TAG}`);
 
       - name: Check overall build results
         if: needs.build-wsl.result != 'success' || needs.build-vmware.result != 'success'
